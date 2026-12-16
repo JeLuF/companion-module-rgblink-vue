@@ -55,7 +55,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{
@@ -86,7 +86,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{
@@ -117,7 +117,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{
@@ -148,7 +148,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{
@@ -179,7 +179,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{
@@ -210,7 +210,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{
@@ -241,7 +241,7 @@ export function panTiltPresets(): CompanionPresetDefinitions {
 				pngalignment: 'center:center',
 				size: '18',
 				color: White,
-				bgcolor: Black,
+				bgcolor: Blue,
 			},
 			steps: [
 				{

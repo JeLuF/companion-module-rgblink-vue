@@ -1,7 +1,7 @@
 node_modules/
 /pkg
 /pkg.tgz
-/ptzoptics-visca-*.tgz
+/rgblink-*.tgz
 /dist
 DEBUG-PACKAGED
 /.yarn

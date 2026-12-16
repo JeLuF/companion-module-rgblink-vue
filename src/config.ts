@@ -42,7 +42,7 @@ export function getConfigFields(): SomeCompanionConfigField[] {
 			id: 'port',
 			label: 'VISCA TCP port',
 			width: 6,
-			default: '5678',
+			default: '1259',
 			regex: Regex.PORT,
 			required: true,
 		},
@@ -116,7 +116,7 @@ function toHost(host: RawConfig['host']): string {
 	return ''
 }
 
-const DefaultPort = 5678
+const DefaultPort = 1259
 
 const portRegExp = new RegExp(Regex.PORT.slice(1, -1))
 

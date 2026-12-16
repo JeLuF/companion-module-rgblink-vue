@@ -5,7 +5,7 @@ Controls RGBlink Vue PTZ cameras with VISCA over TCP. The module sends raw VISCA
 ## Configuration
 
 - **Camera IP**: the camera's IP address.
-- **VISCA TCP port**: defaults to `5678`. If the module stays disconnected, check the camera's network settings for its VISCA TCP port.
+- **VISCA TCP port**: defaults to `1259`. If the module stays disconnected, check the camera's network settings for its VISCA TCP port.
 - **Debug logging**: logs every message sent and received. Turn this on while verifying the camera.
 
 ## Actions
