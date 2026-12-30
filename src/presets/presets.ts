@@ -5,6 +5,7 @@ import { exposurePresets } from './exposure.js'
 import { imagePresets } from './image.js'
 import { imageSystemPresets } from './image-system.js'
 import { lensPresets } from './lens.js'
+import { applyLooks } from './looks.js'
 import { osdPresets } from './osd.js'
 import { panTiltPresets } from './pan-tilt.js'
 import { vue4kPresets } from './vue4k.js'
@@ -12,7 +13,7 @@ import { whiteBalancePresets } from './white-balance.js'
 
 /** The button presets for a camera model (all of them while it's unknown). */
 export function getPresets(model: CameraModel): CompanionPresetDefinitions {
-	return {
+	const presets: CompanionPresetDefinitions = {
 		...panTiltPresets(),
 		...lensPresets(),
 		...exposurePresets(),
@@ -23,4 +24,5 @@ export function getPresets(model: CameraModel): CompanionPresetDefinitions {
 		...cameraPresets(),
 		...(has4KFeatures(model) ? vue4kPresets() : {}),
 	}
+	return applyLooks(presets, model)
 }

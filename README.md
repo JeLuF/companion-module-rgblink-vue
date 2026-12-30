@@ -10,6 +10,8 @@ First, download and install module dependencies using `yarn install`. You can th
 
 Use `yarn lint` to check code style and `yarn lint --fix` to fix mechanically-fixable formatting errors. Use `yarn test` to run module tests. The module includes a Github workflow that lints module code and runs tests when you push to Github or create a PR, so you can check lint/testing results for your pushes in the "Actions" tab of your Github repository.
 
+The preset button images are drawn in `scripts/build-icons.mjs`, which also sets which preset shows which icon, label and background colour. The labels are rendered into the images with Roboto Condensed. After a change, run `yarn icons` to regenerate `src/assets/preset-images.ts`.
+
 Run `yarn dev` to compile module code, then watch for changes to automatically recompile it. This is a useful way to quickly test code changes as you work on them.
 
 ## Origin

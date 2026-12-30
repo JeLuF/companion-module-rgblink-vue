@@ -61,6 +61,8 @@ The tally cycle button can't show the current colour, because the camera has no 
 
 On the Vue 4K there are also buttons for auto tracking (each mode, on/off, sensitivity, target lost), One Push AF, AF and AWB sensitivity, gain, low-light mode and black & white.
 
+Most presets show an image with its label below it, both part of the image, so the button text is empty; the pan/tilt arrows, Home and save/recall keep their look. Up/down/reset buttons carry a small +, − or ↺; "off" buttons show the "on" image crossed out in red; toggles carry ⇄. Each group has its own background colour (lens aubergine, exposure dark orange, image dark cyan, tally/IR/OSD dark lime, auto tracking dark grey, pan/tilt speed navy, white balance black). The images are transparent, so you can give a button any background colour.
+
 ## Not implemented
 
 Camera ID write, IR key-press return, factory reset, Address Set, IF_Clear and Command Cancel are left out on purpose, and so is the Vue 4K's "CAM PresetSpeed" (`8x 01 01 0p FF`), which looks misprinted in its manual. Use "Custom command" if you need them.

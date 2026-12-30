@@ -65,7 +65,8 @@ const customConfig = [
 	},
 
 	{
-		ignores: ['eslint.config.*'],
+		// Type-aware rules don't apply to plain JavaScript build scripts.
+		ignores: ['eslint.config.*', 'scripts/**'],
 		rules: {
 			'object-shorthand': 'error',
 			'no-useless-rename': 'error',
@@ -142,6 +143,7 @@ const customConfig = [
 	permitLimitedUnpublishedImports(allTestFilePatterns, ['vitest']),
 	permitLimitedUnpublishedImports(['eslint.config.mjs'], ['@companion-module/tools']),
 	permitLimitedUnpublishedImports(['knip.config.ts'], ['knip']),
+	permitLimitedUnpublishedImports(['scripts/**'], ['@resvg/resvg-js']),
 	permitLimitedUnpublishedImports(['vitest.config.ts'], ['vitest']),
 ]
 

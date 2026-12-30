@@ -1,9 +1,10 @@
 {
 	"name": "rgblink-vue",
-	"version": "0.6.0",
+	"version": "0.7.1",
 	"type": "module",
 	"main": "dist/main.js",
 	"scripts": {
+		"icons": "node scripts/build-icons.mjs && prettier --write src/assets/preset-images.ts",
 		"postinstall": "husky",
 		"test": "vitest --run",
 		"check-types": "tsc -p tsconfig.json --noEmit",
@@ -39,6 +40,8 @@
 	},
 	"devDependencies": {
 		"@companion-module/tools": "^2.8.0",
+		"@expo-google-fonts/roboto-condensed": "^0.4.2",
+		"@resvg/resvg-js": "^2.6.2",
 		"@types/node": "^22.15.18",
 		"eslint": "~10.0.0",
 		"eslint-plugin-n": "~17.23.2",
