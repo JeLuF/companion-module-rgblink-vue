@@ -1,4 +1,5 @@
 import { type InputValue, Regex, type SomeCompanionConfigField } from '@companion-module/base'
+import { CameraModel } from './camera/model.js'
 import type { Branded } from './utils/brand.js'
 
 /**
@@ -16,6 +17,15 @@ export interface RawConfig {
 
 /** The id of the debug-logging config option. */
 const DebugLoggingOptionId = 'debugLogging'
+
+/** The id of the camera model config option. */
+const ModelOptionId = 'model'
+
+/** Detect the camera model when connecting. */
+export const AutoDetectModel = 'auto'
+
+/** The camera model setting: detected automatically, or a fixed model. */
+export type ModelSetting = typeof AutoDetectModel | typeof CameraModel.Vue | typeof CameraModel.Vue4K
 
 /** Compute the config fields list for this module. */
 export function getConfigFields(): SomeCompanionConfigField[] {
@@ -47,6 +57,20 @@ export function getConfigFields(): SomeCompanionConfigField[] {
 			required: true,
 		},
 		{
+			type: 'dropdown',
+			id: ModelOptionId,
+			label: 'Camera model',
+			width: 6,
+			choices: [
+				{ id: AutoDetectModel, label: 'Detect automatically' },
+				{ id: CameraModel.Vue, label: 'Vue (1080p)' },
+				{ id: CameraModel.Vue4K, label: 'Vue 4K' },
+			],
+			default: AutoDetectModel,
+			tooltip:
+				'Automatic detection asks the camera for its auto-tracking mode when connecting: the Vue (1080p) rejects that question, the Vue 4K answers it.',
+		},
+		{
 			type: 'checkbox',
 			id: DebugLoggingOptionId,
 			label: 'Log extra info during connection operations, for debugging purposes',
@@ -63,6 +87,9 @@ export type VueConfig = {
 
 	/** The TCP/IP port used to connect to the camera. */
 	port: number
+
+	/** Which camera model to support, or whether to detect it. */
+	[ModelOptionId]: ModelSetting
 
 	/**
 	 * Whether to perform debug logging of extensive details concerning the
@@ -81,6 +108,7 @@ export function noCameraConfig(): VueConfig {
 		// Empty host ensures that these options won't trigger a connection.
 		host: '',
 		port: DefaultPort,
+		model: AutoDetectModel,
 		debugLogging: false,
 	}
 }
@@ -92,6 +120,7 @@ export function noCameraConfig(): VueConfig {
 export function validateConfig(config: RawConfig): asserts config is VueConfig {
 	config.host = toHost(config.host)
 	config.port = toPort(config.port)
+	config[ModelOptionId] = toModel(config[ModelOptionId])
 	config[DebugLoggingOptionId] = toDebugLogging(config[DebugLoggingOptionId])
 }
 
@@ -131,6 +160,16 @@ function toPort(port: RawConfig['port']): number {
 	return DefaultPort
 }
 
+function toModel(model: RawConfig['model']): ModelSetting {
+	switch (model) {
+		case CameraModel.Vue:
+		case CameraModel.Vue4K:
+			return model
+		default:
+			return AutoDetectModel
+	}
+}
+
 const toDebugLogging = Boolean
 
 /**
@@ -144,7 +183,8 @@ export function canUpdateConfigWithoutRestarting(oldConfig: VueConfig, newConfig
 		return false
 	}
 
-	// Debug logging can be turned on or off at runtime without restarting.
+	// Debug logging can be turned on or off at runtime without restarting, and
+	// a change of camera model only changes the offered actions and presets.
 
 	// Otherwise we can update config without restarting.
 	return true

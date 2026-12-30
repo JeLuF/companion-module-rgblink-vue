@@ -6,7 +6,7 @@ import { prettyBytes } from '../utils/pretty.js'
 import type { Command } from '../visca/command.js'
 import type { Inquiry } from '../visca/inquiry.js'
 import type { VueActionId } from './actionid.js'
-import { getActions } from './actions.js'
+import { getAllActions } from './actions.js'
 
 /**
  * A stand-in for the module instance that records the bytes of every command
@@ -48,7 +48,7 @@ class FakeInstance {
 
 function setup() {
 	const fake = new FakeInstance()
-	const actions = getActions(fake as unknown as VueInstance)
+	const actions = getAllActions(fake as unknown as VueInstance)
 	const context = new MockContext()
 
 	async function run(actionId: VueActionId, options: CompanionOptionValues = {}): Promise<string[]> {
@@ -231,11 +231,40 @@ const Cases: readonly (readonly [VueActionId, CompanionOptionValues, string | nu
 	['tally', { value: 1 }, '81 01 7E 01 0A 00 01 FF'],
 	['tally', { value: 3 }, '81 01 7E 01 0A 00 03 FF'],
 
+	// Vue 4K only (RGBlink 4K Vue manual, chapter 7.2)
+	['wb', { value: 0x33 }, '81 01 04 35 33 FF'],
+	['wb', { value: 0x13 }, '81 01 04 35 13 FF'],
+	['videoFormat', { value: 0x1c }, '81 01 06 35 00 1C FF'],
+	['videoFormat', { value: 0x1e }, '81 01 06 35 00 1E FF'],
+	['trackingMode', { value: 0 }, '81 0A 01 32 00 00 02 00 FF'],
+	['trackingMode', { value: 4 }, '81 0A 01 32 00 00 02 04 FF'],
+	['trackingSensitivity', { value: 2 }, '81 01 0B 00 02 02 FF'],
+	['trackingFigureSize', { value: 3 }, '81 01 0B 02 01 03 FF'],
+	['trackingFigurePosition', { value: 2 }, '81 01 0B 02 02 02 FF'],
+	['trackingLostAction', { value: 1 }, '81 01 0B 00 04 01 FF'],
+	['trackingLostTime', { value: 5 }, '81 01 0B 00 03 05 FF'],
+	['trackingLostTime', { value: 0x3c }, '81 01 0B 00 03 3C FF'],
+	['focusOnePushMode', {}, '81 01 04 38 04 FF'],
+	['afSensitivity', { value: 1 }, '81 01 04 58 01 FF'],
+	['afSensitivity', { value: 3 }, '81 01 04 58 03 FF'],
+	['afZone', { value: 0 }, '81 01 04 AA 00 FF'],
+	['afZone', { value: 5 }, '81 01 04 AA 05 FF'],
+	['awbSensitivity', { value: 0 }, '81 01 04 A9 00 FF'],
+	['awbSensitivity', { value: 2 }, '81 01 04 A9 02 FF'],
+	['gainR', {}, '81 01 04 0C 00 FF'],
+	['gainU', {}, '81 01 04 0C 02 FF'],
+	['gainD', {}, '81 01 04 0C 03 FF'],
+	['gainS', { value: 14 }, '81 01 04 4C 00 00 00 0E FF'],
+	['lowLight', { value: 1 }, '81 01 04 2D 01 FF'],
+	['lowLight', { value: 0 }, '81 01 04 2D 00 FF'],
+	['pictureEffect', { value: 4 }, '81 01 04 63 04 FF'],
+	['pictureEffect', { value: 0 }, '81 01 04 63 00 FF'],
+
 	// Custom
 	['custom', { custom: '81 01 04 00 02 FF', command_parameters: '' }, '81 01 04 00 02 FF'],
 ]
 
-describe('every action sends the bytes from the RGBlink Vue manual', () => {
+describe('every action sends the bytes from the RGBlink Vue / Vue 4K manuals', () => {
 	test.each(Cases)('%s %o', async (actionId, options, expected) => {
 		const { fake, run } = setup()
 		const sent = await run(actionId, options)
@@ -267,7 +296,10 @@ describe('pan/tilt speed actions affect subsequent drive commands', () => {
 describe('invalid options are rejected without sending', () => {
 	test.each([
 		['zoomD', { value: 0x10000 }],
-		['wb', { value: 7 }],
+		['wb', { value: 0x20 }],
+		['videoFormat', { value: 0x1f }],
+		['trackingLostTime', { value: 0x3d }],
+		['gainS', { value: 15 }],
 		['gainLimit', { value: 16 }],
 		['setPreset', { isText: false, presetAsNumber: 255 }],
 		['recallPreset', { isText: true, presetAsText: 'abc' }],

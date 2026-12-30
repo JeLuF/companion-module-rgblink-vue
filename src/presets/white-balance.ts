@@ -1,6 +1,8 @@
 import type { CompanionPresetDefinitions } from '@companion-module/base'
 import { ValueOptionId } from '../actions/generic.js'
-import { WhiteBalanceActionId, WhiteBalanceModeChoices } from '../actions/white-balance.js'
+import { whiteBalanceModeChoices } from '../actions/model-choices.js'
+import { WhiteBalanceActionId } from '../actions/white-balance.js'
+import { CameraModel } from '../camera/model.js'
 import { act, button } from './builders.js'
 
 const Category = 'White balance'
@@ -45,15 +47,38 @@ function gainPresets(color: 'Red' | 'Blue'): CompanionPresetDefinitions {
 	}
 }
 
-export function whiteBalancePresets(): CompanionPresetDefinitions {
+/**
+ * The colour temperatures that get a preset button.  The Vue (1080p) has only
+ * four; of the Vue 4K's 48, the common studio and daylight ones get buttons.
+ */
+const PresetKelvins4K = new Set([2700, 3000, 3200, 4000, 4500, 5000, 5600, 6000, 6500])
+
+/** Colour temperatures the Vue (1080p) has too. */
+const VueKelvins = new Set(['3000K', '4000K', '5000K', '6500K'])
+
+export function whiteBalancePresets(model: CameraModel): CompanionPresetDefinitions {
+	const modes = whiteBalanceModeChoices(model).filter(([, label]) => {
+		const kelvin = /^(\d+)K$/.exec(label)
+		return kelvin === null || model === CameraModel.Vue || PresetKelvins4K.has(Number(kelvin[1]))
+	})
+
 	return {
 		...Object.fromEntries(
-			WhiteBalanceModeChoices.map(([value, label]) => [
-				`white_balance_${value}_preset`,
-				button({ category: Category, name: `White Balance Mode: ${label}`, text: `WB MODE\\n${label.toUpperCase()}` }, [
-					act(WhiteBalanceActionId.SelectWhiteBalance, { [ValueOptionId]: value }),
-				]),
-			]),
+			modes.map(([value, label]) => {
+				// While the model is unknown, mark the buttons only the 4K supports.
+				const only4K = model === CameraModel.Unknown && label.endsWith('K') && !VueKelvins.has(label)
+				return [
+					`white_balance_${value}_preset`,
+					button(
+						{
+							category: Category,
+							name: `White Balance Mode: ${label}${only4K ? ' (Vue 4K)' : ''}`,
+							text: `WB MODE\\n${label.toUpperCase()}`,
+						},
+						[act(WhiteBalanceActionId.SelectWhiteBalance, { [ValueOptionId]: value })],
+					),
+				]
+			}),
 		),
 
 		white_balance_one_push_trigger_preset: button(

@@ -1,12 +1,15 @@
-import { OneNibbleAnswer, OneNibbleAnswerNibbles, valueCommand, valueInquiry } from './value.js'
+import { OneByteAnswerNibbles, OneNibbleAnswer, OneNibbleAnswerNibbles, valueCommand, valueInquiry } from './value.js'
 
-/** CAM_VideoSystem: `8x 01 06 35 00 0p FF`, p = 0 – E. */
-export const VideoFormat = valueCommand([0x81, 0x01, 0x06, 0x35, 0x00, 0x00, 0xff], [11])
+/**
+ * CAM_VideoSystem: `8x 01 06 35 00 pp FF`.  The Vue documents p = 0 – E; the
+ * Vue 4K also has 4K formats 0x19 – 0x1E, so the parameter is a whole byte.
+ */
+export const VideoFormat = valueCommand([0x81, 0x01, 0x06, 0x35, 0x00, 0x00, 0xff], [10, 11])
 
-/** VideoSystemInq: `8x 09 06 23 FF` → `y0 50 0p FF`. */
-export const VideoFormatInquiry = valueInquiry([0x81, 0x09, 0x06, 0x23, 0xff], OneNibbleAnswer, OneNibbleAnswerNibbles)
+/** VideoSystemInq: `8x 09 06 23 FF` → `y0 50 pp FF`. */
+export const VideoFormatInquiry = valueInquiry([0x81, 0x09, 0x06, 0x23, 0xff], OneNibbleAnswer, OneByteAnswerNibbles)
 
-/** Video formats in the order of the RGBlink Vue documentation. */
+/** Video formats of the Vue (1080p), in the order of its documentation. */
 export const VideoFormats: readonly (readonly [number, string])[] = [
 	[0x0, '1080p60'],
 	[0x1, '1080p50'],
@@ -23,6 +26,25 @@ export const VideoFormats: readonly (readonly [number, string])[] = [
 	[0xc, '720p59.94'],
 	[0xd, '1080p29.97'],
 	[0xe, '720p29.97'],
+]
+
+/** Video formats of the Vue 4K, in the order of its documentation. */
+export const VideoFormats4K: readonly (readonly [number, string])[] = [
+	[0x1c, '4Kp60'],
+	[0x1d, '4Kp59.94'],
+	[0x1b, '4Kp50'],
+	[0x19, '4Kp30'],
+	[0x1e, '4Kp29.97'],
+	[0x1a, '4Kp25'],
+	[0x00, '1080p60'],
+	[0x0a, '1080p59.94'],
+	[0x01, '1080p50'],
+	[0x06, '1080p30'],
+	[0x0d, '1080p29.97'],
+	[0x07, '1080p25'],
+	[0x04, '720p60'],
+	[0x0c, '720p59.94'],
+	[0x05, '720p50'],
 ]
 
 /** IR_Receive: `8x 01 06 08 0p FF`, 2 = on, 3 = off. */

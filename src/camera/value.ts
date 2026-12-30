@@ -47,6 +47,12 @@ export function valueInquiry(inquiry: CommandBytes, answer: AnswerBytes, nibbles
 export const OneNibbleAnswer = [0x90, 0x50, 0x00, 0xff] as const
 export const OneNibbleAnswerNibbles: Nibbles = [5]
 
+/**
+ * The answer format `y0 50 pp FF`: a whole byte, used where the documented
+ * `0p` values exceed 0xF (e.g. 4K white balance and video format codes).
+ */
+export const OneByteAnswerNibbles: Nibbles = [4, 5]
+
 /** The answer format `y0 50 00 00 0p 0q FF` (one byte split over two nibbles). */
 export const PQAnswer = [0x90, 0x50, 0x00, 0x00, 0x00, 0x00, 0xff] as const
 export const PQAnswerNibbles: Nibbles = [9, 11]

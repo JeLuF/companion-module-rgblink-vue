@@ -14,9 +14,11 @@ import {
 	WhiteBalanceModeValue,
 	WhiteBalanceOnePushTrigger,
 } from '../camera/white-balance.js'
+import type { CameraModel } from '../camera/model.js'
 import type { VueInstance } from '../instance.js'
 import type { ActionDefinitions } from './actionid.js'
 import { choiceAction, commandAction, numberAction } from './generic.js'
+import { whiteBalanceModeChoices } from './model-choices.js'
 
 export const WhiteBalanceActionId = {
 	SelectWhiteBalance: 'wb',
@@ -33,24 +35,17 @@ export const WhiteBalanceActionId = {
 
 export type WhiteBalanceActionId = (typeof WhiteBalanceActionId)[keyof typeof WhiteBalanceActionId]
 
-export const WhiteBalanceModeChoices: readonly (readonly [number, string])[] = [
-	[WhiteBalanceModeValue.Auto, 'Auto'],
-	[WhiteBalanceModeValue.K3000, '3000K'],
-	[WhiteBalanceModeValue.K4000, '4000K'],
-	[WhiteBalanceModeValue.K5000, '5000K'],
-	[WhiteBalanceModeValue.K6500, '6500K'],
-	[WhiteBalanceModeValue.OnePush, 'One Push'],
-	[WhiteBalanceModeValue.Manual, 'Manual'],
-]
-
 const ManualOnly = 'Only effective in manual white balance mode.'
 
-export function whiteBalanceActions(instance: VueInstance): ActionDefinitions<WhiteBalanceActionId> {
+export function whiteBalanceActions(
+	instance: VueInstance,
+	model: CameraModel,
+): ActionDefinitions<WhiteBalanceActionId> {
 	return {
 		[WhiteBalanceActionId.SelectWhiteBalance]: choiceAction(instance, {
 			name: 'White Balance Mode',
 			label: 'Mode',
-			choices: WhiteBalanceModeChoices,
+			choices: whiteBalanceModeChoices(model),
 			default: WhiteBalanceModeValue.Auto,
 			command: WhiteBalanceMode,
 			inquiry: WhiteBalanceModeInquiry,

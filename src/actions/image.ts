@@ -19,9 +19,11 @@ import {
 	Saturation,
 	SaturationInquiry,
 } from '../camera/image.js'
+import type { CameraModel } from '../camera/model.js'
 import type { VueInstance } from '../instance.js'
 import type { ActionDefinitions } from './actionid.js'
 import { choiceAction, commandAction, numberAction, OnOffChoices } from './generic.js'
+import { gammaChoices, noiseReduction2DChoices, noiseReduction3DChoices } from './model-choices.js'
 
 export const ImageActionId = {
 	ApertureReset: 'apertureR',
@@ -41,17 +43,9 @@ export const ImageActionId = {
 
 export type ImageActionId = (typeof ImageActionId)[keyof typeof ImageActionId]
 
-function levelChoices(max: number): (readonly [number, string])[] {
-	const choices: (readonly [number, string])[] = [[0, 'Off']]
-	for (let i = 1; i <= max; i++) {
-		choices.push([i, `${i}`])
-	}
-	return choices
-}
-
 /**
- * Saturation values 0x0 – 0xE.  The manual lists 60% – 200% in 10% steps (with
- * a typo listing 160% twice; 0xB is presumed to be 170%).
+ * Saturation values 0x0 – 0xE.  Both manuals list 60% – 200% in 10% steps
+ * (with the same typo listing 160% twice; 0xB is presumed to be 170%).
  */
 export const SaturationChoices: readonly (readonly [number, string])[] = Array.from(
 	{ length: 15 },
@@ -60,7 +54,7 @@ export const SaturationChoices: readonly (readonly [number, string])[] = Array.f
 
 const DirectTooltip = 'Raw VISCA value (the manual gives no range). Use "Learn" to read the current value.'
 
-export function imageActions(instance: VueInstance): ActionDefinitions<ImageActionId> {
+export function imageActions(instance: VueInstance, model: CameraModel): ActionDefinitions<ImageActionId> {
 	return {
 		[ImageActionId.ApertureReset]: commandAction(instance, 'Sharpness (Aperture) Reset', Aperture.reset),
 		[ImageActionId.ApertureUp]: commandAction(instance, 'Sharpness (Aperture) Up', Aperture.up),
@@ -78,7 +72,7 @@ export function imageActions(instance: VueInstance): ActionDefinitions<ImageActi
 		[ImageActionId.NoiseReduction2D]: choiceAction(instance, {
 			name: '2D Noise Reduction',
 			label: 'Level',
-			choices: levelChoices(7),
+			choices: noiseReduction2DChoices(model),
 			default: 0,
 			command: NoiseReduction2D,
 			inquiry: NoiseReduction2DInquiry,
@@ -86,7 +80,7 @@ export function imageActions(instance: VueInstance): ActionDefinitions<ImageActi
 		[ImageActionId.NoiseReduction3D]: choiceAction(instance, {
 			name: '3D Noise Reduction',
 			label: 'Level',
-			choices: levelChoices(8),
+			choices: noiseReduction3DChoices(model),
 			default: 0,
 			command: NoiseReduction3D,
 			inquiry: NoiseReduction3DInquiry,
@@ -94,13 +88,7 @@ export function imageActions(instance: VueInstance): ActionDefinitions<ImageActi
 		[ImageActionId.Gamma]: choiceAction(instance, {
 			name: 'Gamma',
 			label: 'Gamma',
-			choices: [
-				[0, 'Default'],
-				[1, '0.45'],
-				[2, '0.50'],
-				[3, '0.55'],
-				[4, '0.63'],
-			],
+			choices: gammaChoices(model),
 			default: 0,
 			command: Gamma,
 			inquiry: GammaInquiry,

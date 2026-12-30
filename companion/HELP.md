@@ -1,12 +1,22 @@
 # RGBlink Vue PTZ
 
-Controls RGBlink Vue PTZ cameras with VISCA over TCP. The module sends raw VISCA packets, without the Sony VISCA-over-IP header, to the camera's VISCA TCP port.
+Controls RGBlink Vue (1080p) and Vue 4K PTZ cameras with VISCA over TCP. The module sends raw VISCA packets, without the Sony VISCA-over-IP header, to the camera's VISCA TCP port.
 
 ## Configuration
 
 - **Camera IP**: the camera's IP address.
 - **VISCA TCP port**: defaults to `1259`. If the module stays disconnected, check the camera's network settings for its VISCA TCP port.
+- **Camera model**: _Detect automatically_ (default), _Vue (1080p)_ or _Vue 4K_. Automatic detection asks the camera for its auto-tracking mode (`81 09 01 32 FF`) once connected: the Vue (1080p) rejects that question with a syntax error, the Vue 4K answers it. The log shows "Detected camera model: …". Until the model is known, or if the camera doesn't answer, the module offers the actions of both models.
 - **Debug logging**: logs every message sent and received. Turn this on while verifying the camera.
+
+## Camera models
+
+The module offers only the actions and button presets of the model in use:
+
+- **Vue (1080p) only:** tally light; interlaced and 720p30/25/29.97 video formats; 2D noise reduction 0–7; gamma 0 = "Default".
+- **Vue 4K only:** auto tracking, One Push AF mode, AF sensitivity and zone, AWB sensitivity, colour temperatures 2400–7100 K, gain, low-light mode, black & white picture effect, 4K video formats; 2D/3D noise reduction level 8 = Auto; gamma 0 = 0.45, 1 = 0.48.
+
+The variable `camera_model` (e.g. `$(vue:camera_model)`, with your connection's label) shows the model in use.
 
 ## Actions
 
@@ -15,13 +25,14 @@ Controls RGBlink Vue PTZ cameras with VISCA over TCP. The module sends raw VISCA
 | Power          | Standby only. In standby the camera drops off the network, so it can't be switched on over IP: wake it with the IR remote or a power cycle.                                                                                                                                                                   |
 | Zoom           | In / Out / Stop, In / Out at variable speed (0–15), Zoom to Position (supports Learn)                                                                                                                                                                                                                         |
 | Focus          | Auto / Manual (Learn), Near / Far / Stop, Near / Far at variable speed, Focus to Position (Learn), Zoom and Focus to Position (Learn)                                                                                                                                                                         |
-| White balance  | Mode: Auto, 3000K, 4000K, 5000K, 6500K, One Push, Manual (Learn); One Push Trigger; Red / Blue gain Reset / Up / Down / Set (Learn)                                                                                                                                                                           |
+| White balance  | Mode: Auto, One Push, Manual and colour temperatures (Vue: 3000/4000/5000/6500 K; Vue 4K: 2400–7100 K in 100 K steps) (Learn); One Push Trigger; Red / Blue gain Reset / Up / Down / Set (Learn)                                                                                                              |
 | Exposure       | Mode: Full Auto, Manual, Shutter priority, Iris priority, Bright (Learn); Shutter, Iris, Bright, Exposure compensation and WDR strength Reset / Up / Down / Set (Learn); Gain limit (Learn); Exposure compensation On / Off (Learn); Backlight compensation (Learn); Anti-flicker Off / 50 Hz / 60 Hz (Learn) |
-| Image          | Sharpness (aperture) Reset / Up / Down / Set (Learn); 2D NR 0–7; 3D NR 0–8; Gamma; Saturation 60–200 %; Brightness; Contrast; Mirror; Vertical flip; Combined flip (all with Learn)                                                                                                                           |
+| Image          | Sharpness (aperture) Reset / Up / Down / Set (Learn); 2D NR (Vue 0–7, Vue 4K 0–8/Auto); 3D NR 0–8; Gamma; Saturation 60–200 %; Brightness; Contrast; Mirror; Vertical flip; Combined flip (all with Learn)                                                                                                    |
 | Presets        | Save / Recall / Clear, presets 0–254, optionally from a variable                                                                                                                                                                                                                                              |
 | Pan/tilt       | 8 directions and Stop at the module's P/T speed; P/T speed set / up / down; Home; P/T Reset; Move to Absolute Position (Learn); Move Relative; Set Limit (Learn) / Clear Limit                                                                                                                                |
 | OSD            | Open / Close / Toggle; Navigate (moves the menu cursor). The camera offers no VISCA command to select a menu item or go back                                                                                                                                                                                  |
-| System         | Video format (Learn); IR remote receive On / Off / Toggle (Learn); Tally off / red / green                                                                                                                                                                                                                    |
+| System         | Video format (Learn; 4K formats on the Vue 4K); IR remote receive On / Off / Toggle (Learn); Tally off / red / green (Vue only)                                                                                                                                                                               |
+| Vue 4K only    | Auto tracking mode, sensitivity, figure size, custom figure position, action and time when the target is lost (Learn); Focus Mode: One Push AF; AF sensitivity / zone (Learn); AWB sensitivity (Learn); Gain Reset / Up / Down / Set (0–14); Low-light mode; Picture effect off / black & white (Learn)       |
 | Custom command | Send any VISCA bytes                                                                                                                                                                                                                                                                                          |
 
 "Learn" reads the camera's current value into the action's options.
@@ -34,9 +45,11 @@ Ready-made buttons cover zoom (also at speeds 0, 5, 10 and 15), focus, white bal
 
 The tally cycle button can't show the current colour, because the camera has no tally inquiry.
 
+On the Vue 4K there are also buttons for auto tracking (each mode, on/off, sensitivity, target lost), One Push AF, AF and AWB sensitivity, gain, low-light mode and black & white.
+
 ## Not implemented
 
-Camera ID write, IR key-press return, factory reset, Address Set, IF_Clear and Command Cancel are left out on purpose. Use "Custom command" if you need them.
+Camera ID write, IR key-press return, factory reset, Address Set, IF_Clear and Command Cancel are left out on purpose, and so is the Vue 4K's "CAM PresetSpeed" (`8x 01 01 0p FF`), which looks misprinted in its manual. Use "Custom command" if you need them.
 
 ## Custom command
 

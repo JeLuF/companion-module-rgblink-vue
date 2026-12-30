@@ -2,6 +2,7 @@ import type { CompanionButtonPresetDefinition, CompanionPresetDefinitions } from
 import { ExposureActionId } from '../actions/exposure.js'
 import { ValueOptionId } from '../actions/generic.js'
 import { IRReceiveOff, IRReceiveOn, IRReceiveToggle, SystemActionId, TallyValue } from '../actions/system.js'
+import { type CameraModel, has1080pFeatures } from '../camera/model.js'
 import { Black, Green, Red, White } from '../utils/colors.js'
 import { act, button, steppedButton } from './builders.js'
 
@@ -26,7 +27,8 @@ function tallyPreset(value: number, label: string, bgcolor: number): CompanionBu
 	}
 }
 
-export function imageSystemPresets(): CompanionPresetDefinitions {
+/** Tally buttons: only the Vue (1080p) manual documents the tally light. */
+function tallyPresets(): CompanionPresetDefinitions {
 	return {
 		tally_red_preset: tallyPreset(TallyValue.Red, 'Red', Red),
 		tally_green_preset: tallyPreset(TallyValue.Green, 'Green', Green),
@@ -39,7 +41,12 @@ export function imageSystemPresets(): CompanionPresetDefinitions {
 				{ down: [act(SystemActionId.Tally, { [ValueOptionId]: TallyValue.Off })] },
 			],
 		),
+	}
+}
 
+export function imageSystemPresets(model: CameraModel): CompanionPresetDefinitions {
+	return {
+		...(has1080pFeatures(model) ? tallyPresets() : {}),
 		ir_receive_on_preset: button({ category: 'IR remote', name: 'IR Remote On', text: 'IR REMOTE\\nON' }, [
 			act(SystemActionId.IRReceive, { [ValueOptionId]: IRReceiveOn }),
 		]),

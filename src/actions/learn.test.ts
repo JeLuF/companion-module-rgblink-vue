@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { MockContext } from '../__tests__/mock-context.js'
 import type { VueInstance } from '../instance.js'
 import type { VueActionId } from './actionid.js'
-import { getActions } from './actions.js'
+import { getAllActions } from './actions.js'
 
 /** A fake instance whose inquiries all answer with the given parameters. */
 function actionsAnswering(answer: Record<string, number> | null) {
@@ -12,11 +12,11 @@ function actionsAnswering(answer: Record<string, number> | null) {
 		sendInquiry: async () => answer,
 		log: (level: string, msg: string) => logged.push(`${level}: ${msg}`),
 	}
-	return { actions: getActions(fake as unknown as VueInstance), logged }
+	return { actions: getAllActions(fake as unknown as VueInstance), logged }
 }
 
 async function learn(
-	actions: ReturnType<typeof getActions>,
+	actions: ReturnType<typeof getAllActions>,
 	actionId: VueActionId,
 	options: CompanionOptionValues = {},
 ): Promise<CompanionOptionValues | undefined | void> {
@@ -33,7 +33,7 @@ describe('learn', () => {
 	})
 
 	test('choice action rejects an unknown value', async () => {
-		const { actions, logged } = actionsAnswering({ value: 9 })
+		const { actions, logged } = actionsAnswering({ value: 0x20 })
 		expect(await learn(actions, 'wb')).toBeUndefined()
 		expect(logged.length).toBe(1)
 	})

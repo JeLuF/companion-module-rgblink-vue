@@ -1,9 +1,11 @@
-import { IRReceive, IRReceiveInquiry, Tally, VideoFormat, VideoFormatInquiry, VideoFormats } from '../camera/system.js'
+import { type CameraModel, has1080pFeatures } from '../camera/model.js'
+import { IRReceive, IRReceiveInquiry, Tally, VideoFormat, VideoFormatInquiry } from '../camera/system.js'
 import type { VueInstance } from '../instance.js'
 import type { ActionDefinitions } from './actionid.js'
 import type { CompanionActionEvent } from '@companion-module/base'
 import { repr } from '../utils/repr.js'
 import { choiceAction, ValueOptionId } from './generic.js'
+import { videoFormatChoices } from './model-choices.js'
 
 export const SystemActionId = {
 	VideoFormat: 'videoFormat',
@@ -25,12 +27,12 @@ export const IRReceiveOn = 0x2
 export const IRReceiveOff = 0x3
 export const IRReceiveToggle = 'toggle'
 
-export function systemActions(instance: VueInstance): ActionDefinitions<SystemActionId> {
+export function systemActions(instance: VueInstance, model: CameraModel): Partial<ActionDefinitions<SystemActionId>> {
 	return {
 		[SystemActionId.VideoFormat]: choiceAction(instance, {
 			name: 'Video Format',
 			label: 'Format',
-			choices: VideoFormats,
+			choices: videoFormatChoices(model),
 			default: 0x0,
 			command: VideoFormat,
 			inquiry: VideoFormatInquiry,
@@ -82,16 +84,19 @@ export function systemActions(instance: VueInstance): ActionDefinitions<SystemAc
 				return { [ValueOptionId]: answer.value }
 			},
 		},
-		[SystemActionId.Tally]: choiceAction(instance, {
-			name: 'Tally Light',
-			label: 'Tally',
-			choices: [
-				[TallyValue.Off, 'Off'],
-				[TallyValue.Red, 'Red'],
-				[TallyValue.Green, 'Green'],
-			],
-			default: TallyValue.Red,
-			command: Tally,
-		}),
+		// Only the Vue (1080p) manual documents the tally light.
+		[SystemActionId.Tally]: !has1080pFeatures(model)
+			? undefined
+			: choiceAction(instance, {
+					name: 'Tally Light',
+					label: 'Tally',
+					choices: [
+						[TallyValue.Off, 'Off'],
+						[TallyValue.Red, 'Red'],
+						[TallyValue.Green, 'Green'],
+					],
+					default: TallyValue.Red,
+					command: Tally,
+				}),
 	}
 }

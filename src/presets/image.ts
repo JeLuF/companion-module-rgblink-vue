@@ -1,6 +1,8 @@
 import type { CompanionPresetDefinitions } from '@companion-module/base'
 import { ValueOptionId } from '../actions/generic.js'
 import { ImageActionId, SaturationChoices } from '../actions/image.js'
+import { gammaChoices, noiseReduction2DChoices, noiseReduction3DChoices } from '../actions/model-choices.js'
+import type { CameraModel } from '../camera/model.js'
 import type { VueActionId } from '../actions/actionid.js'
 import { act, button, steppedButton } from './builders.js'
 
@@ -40,12 +42,7 @@ function onOffButtons(key: string, name: string, text: string, actionId: VueActi
 	}
 }
 
-/** `[0, 'Off'], [1, 'Level 1'], …, [max, 'Level max']` */
-function levels(max: number): (readonly [number, string])[] {
-	return Array.from({ length: max + 1 }, (_, i) => [i, i === 0 ? 'Off' : `Level ${i}`] as const)
-}
-
-export function imagePresets(): CompanionPresetDefinitions {
+export function imagePresets(model: CameraModel): CompanionPresetDefinitions {
 	return {
 		sharpness_up_preset: button({ category: Category, name: 'Sharpness Up', text: 'SHARPNESS\\nUP' }, [
 			act(ImageActionId.ApertureUp),
@@ -57,13 +54,7 @@ export function imagePresets(): CompanionPresetDefinitions {
 			act(ImageActionId.ApertureReset),
 		]),
 
-		...valueButtons('gamma', 'Gamma', 'GAMMA', ImageActionId.Gamma, [
-			[0, 'Default'],
-			[1, '0.45'],
-			[2, '0.50'],
-			[3, '0.55'],
-			[4, '0.63'],
-		]),
+		...valueButtons('gamma', 'Gamma', 'GAMMA', ImageActionId.Gamma, gammaChoices(model)),
 
 		// Every other saturation step: 60%, 80%, … 200%.
 		...valueButtons(
@@ -74,8 +65,20 @@ export function imagePresets(): CompanionPresetDefinitions {
 			SaturationChoices.filter(([value]) => value % 2 === 0),
 		),
 
-		...valueButtons('nr2d', '2D Noise Reduction', '2D NR', ImageActionId.NoiseReduction2D, levels(7)),
-		...valueButtons('nr3d', '3D Noise Reduction', '3D NR', ImageActionId.NoiseReduction3D, levels(8)),
+		...valueButtons(
+			'nr2d',
+			'2D Noise Reduction',
+			'2D NR',
+			ImageActionId.NoiseReduction2D,
+			noiseReduction2DChoices(model),
+		),
+		...valueButtons(
+			'nr3d',
+			'3D Noise Reduction',
+			'3D NR',
+			ImageActionId.NoiseReduction3D,
+			noiseReduction3DChoices(model),
+		),
 
 		...onOffButtons('mirror', 'Mirror', 'MIRROR', ImageActionId.Mirror),
 		...onOffButtons('picture_flip', 'Vertical Flip', 'V-FLIP', ImageActionId.PictureFlip),

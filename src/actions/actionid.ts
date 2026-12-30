@@ -8,6 +8,7 @@ import type { PanTiltActionId } from './pan-tilt.js'
 import type { PowerActionId } from './power.js'
 import type { PresetActionId } from './presets.js'
 import type { SystemActionId } from './system.js'
+import type { Vue4KActionId } from './vue4k.js'
 import type { WhiteBalanceActionId } from './white-balance.js'
 import type { ZoomActionId } from './zoom.js'
 
@@ -28,5 +29,6 @@ export type VueActionId =
 	| PowerActionId
 	| PresetActionId
 	| SystemActionId
+	| Vue4KActionId
 	| WhiteBalanceActionId
 	| ZoomActionId

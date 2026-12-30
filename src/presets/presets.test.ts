@@ -2,10 +2,11 @@ import type { CompanionActionEvent } from '@companion-module/base'
 import { describe, expect, test } from 'vitest'
 import { MockContext } from '../__tests__/mock-context.js'
 import type { VueActionId } from '../actions/actionid.js'
-import { getActions } from '../actions/actions.js'
+import { getAllActions } from '../actions/actions.js'
 import type { VueInstance } from '../instance.js'
 import { prettyBytes } from '../utils/pretty.js'
 import type { Command } from '../visca/command.js'
+import { CameraModel } from '../camera/model.js'
 import { getPresets } from './presets.js'
 
 /** Actions that legitimately send no bytes. */
@@ -24,10 +25,10 @@ function recordingActions() {
 		increasePanTiltSpeed: () => {},
 		decreasePanTiltSpeed: () => {},
 	}
-	return { actions: getActions(fake as unknown as VueInstance), sent, logged }
+	return { actions: getAllActions(fake as unknown as VueInstance), sent, logged }
 }
 
-const ButtonPresets = Object.entries(getPresets()).flatMap(([id, preset]) =>
+const ButtonPresets = Object.entries(getPresets(CameraModel.Unknown)).flatMap(([id, preset]) =>
 	preset?.type === 'button' ? [[id, preset] as const] : [],
 )
 

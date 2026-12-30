@@ -22,6 +22,15 @@ const BLAME_MODULE =
  */
 const DefaultResponseTimeoutMs = 5000
 
+/**
+ * The error a command or inquiry resolves to when the camera answered it with
+ * a syntax error (`90 60 02 FF`), i.e. the camera doesn't know the message.
+ * Model detection relies on telling this apart from other errors.
+ */
+export class CameraSyntaxError extends Error {
+	override name = 'CameraSyntaxError'
+}
+
 /** The type of a VISCA message sent to a camera. */
 export type MessageType = 'command' | 'inquiry'
 
@@ -134,8 +143,8 @@ abstract class PendingMessage {
 	 * @param reason
 	 *    A message indicating the reason for the nonfatal error.
 	 */
-	nonfatalError(reason: string) {
-		this.resolve(new Error(reason))
+	nonfatalError(reason: string, ErrorType: new (reason: string) => Error = Error) {
+		this.resolve(new ErrorType(reason))
 	}
 }
 
@@ -1027,7 +1036,7 @@ export class VISCAPort {
 					// 1. https://ptzoptics.imagerelay.com/share/PTZOptics-G3-VISCA-over-IP-Commands
 					const blame = message.userDefined ? 'Double-check the syntax of the message.' : BLAME_MODULE
 					const reason = `Camera reported a syntax error in the message ${prettyBytes(messageBytes)}.  ${blame}`
-					message.nonfatalError(reason)
+					message.nonfatalError(reason, CameraSyntaxError)
 					this.#waitingForInitialResponse.shift()
 					continue
 				}

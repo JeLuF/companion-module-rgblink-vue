@@ -1,6 +1,10 @@
 import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base'
 import { getActions } from './actions/actions.js'
+import { CameraModel, cameraModelName } from './camera/model.js'
+import { TrackingModeInquiry } from './camera/vue4k.js'
+import { modelFromTrackingModeReply } from './detect-model.js'
 import {
+	AutoDetectModel,
 	canUpdateConfigWithoutRestarting,
 	type RawConfig,
 	getConfigFields,
@@ -15,6 +19,9 @@ import type { Command, CommandParameters, CommandParamValues, NoCommandParameter
 import type { Answer, AnswerParameters, Inquiry } from './visca/inquiry.js'
 import { VISCAPort } from './visca/port.js'
 
+/** The id of the variable naming the camera model in use. */
+const CameraModelVariableId = 'camera_model'
+
 export class VueInstance extends InstanceBase<RawConfig> {
 	/** Configuration dictating the behavior of this instance. */
 	#config: VueConfig = noCameraConfig()
@@ -26,6 +33,74 @@ export class VueInstance extends InstanceBase<RawConfig> {
 
 	/** A port to use to communicate with the represented camera. */
 	#visca = new VISCAPort(this)
+
+	/** The model found by automatic detection, or unknown. */
+	#detectedModel: CameraModel = CameraModel.Unknown
+
+	/** Counts detection attempts, so a stale attempt's result is ignored. */
+	#detectionAttempt = 0
+
+	/** The model whose actions and presets are currently defined, if any. */
+	#definedModel: CameraModel | null = null
+
+	/** The camera model this instance supports right now. */
+	get cameraModel(): CameraModel {
+		const setting = this.#config.model
+		return setting === AutoDetectModel ? this.#detectedModel : setting
+	}
+
+	/**
+	 * Offer the actions, presets and variable values of the current camera
+	 * model, if they aren't offered already.
+	 */
+	#updateModelDefinitions(): void {
+		const model = this.cameraModel
+		if (model === this.#definedModel) {
+			return
+		}
+
+		this.#definedModel = model
+		this.setActionDefinitions(getActions(this, model))
+		this.setPresetDefinitions(getPresets(model))
+		this.setVariableValues({ [CameraModelVariableId]: cameraModelName(model) })
+	}
+
+	/**
+	 * Detect the camera model by asking for the auto-tracking mode, which only
+	 * the Vue 4K knows: the Vue (1080p) answers with a syntax error.  If the
+	 * camera doesn't answer at all, the model stays unknown and every action
+	 * of either model remains on offer.
+	 */
+	async #detectModel(): Promise<void> {
+		const attempt = ++this.#detectionAttempt
+
+		try {
+			await this.#visca.connect()
+		} catch {
+			return // the port was closed before connecting
+		}
+
+		const answer = await this.#visca.sendInquiry(TrackingModeInquiry).catch((e: unknown) => {
+			return e instanceof Error ? e : new Error(String(e))
+		})
+		if (attempt !== this.#detectionAttempt || this.#config.model !== AutoDetectModel) {
+			return // superseded by a newer connection or a fixed model setting
+		}
+
+		const model = modelFromTrackingModeReply(answer)
+		if (model instanceof Error) {
+			this.log(
+				'warn',
+				`Couldn't detect the camera model (${model.message}).  Offering every action of both models; ` +
+					'choose the model in the connection settings to narrow them down.',
+			)
+			return
+		}
+
+		this.#detectedModel = model
+		this.log('info', `Detected camera model: ${cameraModelName(this.#detectedModel)}`)
+		this.#updateModelDefinitions()
+	}
 
 	/**
 	 * Send the given command to the camera, filling in any parameters from the
@@ -143,8 +218,7 @@ export class VueInstance extends InstanceBase<RawConfig> {
 	override async init(config: RawConfig): Promise<void> {
 		this.#logConfig(config, 'init()')
 
-		this.setActionDefinitions(getActions(this))
-		this.setPresetDefinitions(getPresets())
+		this.setVariableDefinitions([{ variableId: CameraModelVariableId, name: 'Camera model' }])
 
 		return this.configUpdated(config)
 	}
@@ -157,7 +231,20 @@ export class VueInstance extends InstanceBase<RawConfig> {
 		validateConfig(config)
 		this.#config = config
 
-		if (canUpdateConfigWithoutRestarting(oldConfig, config)) {
+		const restart = !canUpdateConfigWithoutRestarting(oldConfig, config)
+		const detect = config.model === AutoDetectModel && isValidHost(config.host)
+
+		// A new connection may reach another camera: forget the detected model.
+		if (restart) {
+			this.#detectedModel = CameraModel.Unknown
+		}
+		this.#updateModelDefinitions()
+
+		if (!restart) {
+			// Switching to automatic detection on a running connection.
+			if (detect && oldConfig.model !== AutoDetectModel) {
+				void this.#detectModel()
+			}
 			return
 		}
 
@@ -168,6 +255,9 @@ export class VueInstance extends InstanceBase<RawConfig> {
 			// delay to fully establish it as `await this.#visca.connect()`
 			// would, because network vagaries might make this take a long time.
 			this.#visca.open(this.#config.host, this.#config.port)
+			if (detect) {
+				void this.#detectModel()
+			}
 		}
 	}
 
