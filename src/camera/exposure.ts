@@ -40,6 +40,17 @@ export const ExposureModeInquiry = new ModuleDefinedInquiry([0x81, 0x09, 0x04, 0
 	},
 })
 
+/**
+ * CAM_AEInq as a raw value: `8x 09 04 39 FF` → `y0 50 0p FF`, p = 0 full
+ * auto, 3 manual, A shutter priority, B iris priority, D bright.  Used by the
+ * exposure mode feedback.
+ */
+export const ExposureModeValueInquiry = valueInquiry(
+	[0x81, 0x09, 0x04, 0x39, 0xff],
+	OneNibbleAnswer,
+	OneNibbleAnswerNibbles,
+)
+
 export const ExposureMode = new ModuleDefinedCommand([0x81, 0x01, 0x04, 0x39, 0x00, 0xff], {
 	mode: {
 		nibbles: [9],

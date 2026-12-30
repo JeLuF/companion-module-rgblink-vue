@@ -2,7 +2,8 @@ import type { CompanionPresetDefinitions } from '@companion-module/base'
 import { FocusActionId, FocusModeId } from '../actions/focus.js'
 import { ZoomActionId } from '../actions/zoom.js'
 import { ValueOptionId } from '../actions/generic.js'
-import { Black, White } from '../utils/colors.js'
+import { FeedbackId } from '../feedbacks/feedbacks.js'
+import { Black, ModeActiveColor, White } from '../utils/colors.js'
 import { act, button } from './builders.js'
 
 /** Speeds offered as variable-speed zoom presets (0 = slowest, 15 = fastest). */
@@ -173,7 +174,13 @@ export function lensPresets(): CompanionPresetDefinitions {
 					],
 				},
 			],
-			feedbacks: [],
+			feedbacks: [
+				{
+					feedbackId: FeedbackId.FocusMode,
+					options: { [ValueOptionId]: 0x2 },
+					style: { bgcolor: ModeActiveColor, color: White },
+				},
+			],
 		},
 
 		...variableZoomPresets(),

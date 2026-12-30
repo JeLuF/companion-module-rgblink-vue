@@ -437,6 +437,29 @@ export class VISCAPort {
 		return this.#socket === null
 	}
 
+	/** True iff the connection to the camera is established. */
+	get connected(): boolean {
+		return this.#connectionStatus.type === 'connected'
+	}
+
+	/**
+	 * True iff the connection is established and no command or inquiry sent
+	 * to the camera is still waiting for a reply or a Completion.  Background
+	 * polling only sends inquiries while the port is idle, so that it never
+	 * delays or competes with messages sent on the user's behalf.
+	 */
+	get idle(): boolean {
+		if (!this.connected || this.#waitingForInitialResponse.length > 0) {
+			return false
+		}
+		for (const pendingCommands of this.#waitingForCompletion.values()) {
+			if (pendingCommands.length > 0) {
+				return false
+			}
+		}
+		return true
+	}
+
 	/**
 	 * Close this port if it's either open or in the process of reconnecting
 	 * after a network error, rejecting any pending connection attempts,

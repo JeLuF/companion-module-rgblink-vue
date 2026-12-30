@@ -7,6 +7,7 @@ Controls RGBlink Vue (1080p) and Vue 4K PTZ cameras with VISCA over TCP. The mod
 - **Camera IP**: the camera's IP address.
 - **VISCA TCP port**: defaults to `1259`. If the module stays disconnected, check the camera's network settings for its VISCA TCP port.
 - **Camera model**: _Detect automatically_ (default), _Vue (1080p)_ or _Vue 4K_. Automatic detection asks the camera for its auto-tracking mode (`81 09 01 32 FF`) once connected: the Vue (1080p) rejects that question with a syntax error, the Vue 4K answers it. The log shows "Detected camera model: …". Until the model is known, or if the camera doesn't answer, the module offers the actions of both models.
+- **Feedback poll interval (ms)**: how often the camera is asked for the values that feedbacks show (default 1000 ms, 250–60000 ms). Changing it doesn't reconnect.
 - **Debug logging**: logs every message sent and received. Turn this on while verifying the camera.
 
 ## Camera models
@@ -38,6 +39,19 @@ The variable `camera_model` (e.g. `$(vue:camera_model)`, with your connection's 
 "Learn" reads the camera's current value into the action's options.
 
 For "Set" actions where the RGBlink manual gives no value range (shutter, iris, bright, exposure compensation, sharpness, brightness, contrast, R/B gain), the module takes raw VISCA values 0–255. Use "Learn" to see the values the camera uses.
+
+## Feedbacks
+
+| Feedback                    | Highlights the button while the camera is in the chosen … | Inquiry          |
+| --------------------------- | --------------------------------------------------------- | ---------------- |
+| Auto Tracking Mode (Vue 4K) | auto-tracking mode (Off, Real-time, Stage, Area, Framing) | `81 09 01 32 FF` |
+| Focus Mode                  | focus mode (Auto, Manual; One push on the Vue 4K)         | `81 09 04 38 FF` |
+| White Balance Mode          | white balance mode or colour temperature                  | `81 09 04 35 FF` |
+| Exposure Mode               | exposure mode (Full Auto, Manual, Shutter, Iris, Bright)  | `81 09 04 39 FF` |
+
+The camera doesn't report changes by itself, so the module polls it, but only for the values that a placed feedback uses. Without feedbacks, nothing is polled. Polling never competes with your buttons: the module sends one inquiry at a time, only when no command is waiting for the camera's reply, and pauses for 0.3 s after each message it sends for you. After such a message it refreshes all polled values, so a feedback follows a change you made within about 0.3 s; changes made elsewhere (IR remote, web UI) show within one poll interval. If the camera rejects an inquiry, it isn't polled again until the module reconnects. While the camera is unreachable, the feedbacks are off.
+
+The mode presets (tracking, focus, white balance, exposure) come with these feedbacks.
 
 ## Button presets
 

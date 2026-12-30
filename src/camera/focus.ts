@@ -1,7 +1,14 @@
 import type { Expect, IsNever } from 'type-testing'
 import { ModuleDefinedCommand } from '../visca/command.js'
 import { ModuleDefinedInquiry } from '../visca/inquiry.js'
-import { PQRSAnswer, PQRSAnswerNibbles, valueCommand, valueInquiry } from './value.js'
+import {
+	OneNibbleAnswer,
+	OneNibbleAnswerNibbles,
+	PQRSAnswer,
+	PQRSAnswerNibbles,
+	valueCommand,
+	valueInquiry,
+} from './value.js'
 
 export const FocusStop = new ModuleDefinedCommand([0x81, 0x01, 0x04, 0x08, 0x00, 0xff])
 export const FocusNearStandard = new ModuleDefinedCommand([0x81, 0x01, 0x04, 0x08, 0x03, 0xff])
@@ -31,6 +38,17 @@ export const FocusModeInquiry = new ModuleDefinedInquiry([0x81, 0x09, 0x04, 0x38
 		},
 	},
 })
+
+/**
+ * CAM_FocusModeInq as a raw value: `8x 09 04 38 FF` → `y0 50 0p FF`, p = 2
+ * auto, 3 manual, 4 one push (Vue 4K).  Used by the focus mode feedback,
+ * which must tell one push apart from auto.
+ */
+export const FocusModeValueInquiry = valueInquiry(
+	[0x81, 0x09, 0x04, 0x38, 0xff],
+	OneNibbleAnswer,
+	OneNibbleAnswerNibbles,
+)
 
 export const SetFocusMode = new ModuleDefinedCommand([0x81, 0x01, 0x04, 0x38, 0x00, 0xff], {
 	mode: {

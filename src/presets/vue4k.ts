@@ -10,6 +10,7 @@ import {
 	TrackingSensitivityChoices,
 	Vue4KActionId,
 } from '../actions/vue4k.js'
+import { FeedbackId } from '../feedbacks/feedbacks.js'
 import { act, button, steppedButton } from './builders.js'
 
 /** One button per choice of a 4K-only action. */
@@ -20,13 +21,21 @@ function choiceButtons(
 	text: string,
 	actionId: Vue4KActionId,
 	choices: ValueChoices,
+	feedbackId?: FeedbackId,
 ): CompanionPresetDefinitions {
 	return Object.fromEntries(
 		choices.map(([value, label]) => [
 			`${key}_${value}_preset`,
-			button({ category, name: `${name}: ${label}`, text: `${text}\\n${label.toUpperCase()}`, size: 'auto' }, [
-				act(actionId, { [ValueOptionId]: value }),
-			]),
+			button(
+				{
+					category,
+					name: `${name}: ${label}`,
+					text: `${text}\\n${label.toUpperCase()}`,
+					size: 'auto',
+					feedback: feedbackId === undefined ? undefined : { id: feedbackId, value },
+				},
+				[act(actionId, { [ValueOptionId]: value })],
+			),
 		]),
 	)
 }
@@ -42,9 +51,16 @@ export function vue4kPresets(): CompanionPresetDefinitions {
 			'TRACKING',
 			Vue4KActionId.TrackingMode,
 			TrackingModeChoices,
+			FeedbackId.TrackingMode,
 		),
 		tracking_toggle_preset: steppedButton(
-			{ category: Tracking, name: 'Tracking On (real-time) / Off (toggle)', text: 'TRACKING\\nON/OFF' },
+			{
+				category: Tracking,
+				name: 'Tracking On (real-time) / Off (toggle)',
+				text: 'TRACKING\\nON/OFF',
+				// Highlighted while tracking is on, in any mode.
+				feedback: { id: FeedbackId.TrackingMode, value: 0, isInverted: true },
+			},
 			[
 				{ down: [act(Vue4KActionId.TrackingMode, { [ValueOptionId]: 1 })] },
 				{ down: [act(Vue4KActionId.TrackingMode, { [ValueOptionId]: 0 })] },
@@ -68,7 +84,12 @@ export function vue4kPresets(): CompanionPresetDefinitions {
 		),
 
 		focus_one_push_mode_preset: button(
-			{ category: 'Lens', name: 'Focus Mode: One Push AF', text: 'FOCUS\\nONE PUSH' },
+			{
+				category: 'Lens',
+				name: 'Focus Mode: One Push AF',
+				text: 'FOCUS\\nONE PUSH',
+				feedback: { id: FeedbackId.FocusMode, value: 0x4 },
+			},
 			[act(Vue4KActionId.FocusOnePushMode)],
 		),
 		...choiceButtons(

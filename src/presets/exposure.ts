@@ -2,6 +2,7 @@ import type { CompanionPresetDefinitions } from '@companion-module/base'
 import { ExposureActionId, ExposureModeId } from '../actions/exposure.js'
 import { ValueOptionId } from '../actions/generic.js'
 import type { VueActionId } from '../actions/actionid.js'
+import { ExposureModeValueOfOption, FeedbackId } from '../feedbacks/feedbacks.js'
 import { act, button, steppedButton } from './builders.js'
 
 const Category = 'Exposure'
@@ -36,7 +37,13 @@ function upDownResetPresets(
 export function exposurePresets(): CompanionPresetDefinitions {
 	return {
 		exposure_mode_preset: steppedButton(
-			{ category: Category, name: 'Exposure Mode Auto/Manual (toggle)', text: 'EXP MODE\\nAUTO/MAN' },
+			{
+				category: Category,
+				name: 'Exposure Mode Auto/Manual (toggle)',
+				text: 'EXP MODE\\nAUTO/MAN',
+				// Highlighted while the exposure mode is manual.
+				feedback: { id: FeedbackId.ExposureMode, value: ExposureModeValueOfOption['1'] },
+			},
 			[
 				{ down: [act(ExposureActionId.SelectExposureMode, { [ExposureModeId]: '0' })] },
 				{ down: [act(ExposureActionId.SelectExposureMode, { [ExposureModeId]: '1' })] },
@@ -46,9 +53,15 @@ export function exposurePresets(): CompanionPresetDefinitions {
 		...Object.fromEntries(
 			ExposureModes.map(([id, label, text]) => [
 				`exposure_mode_${id}_preset`,
-				button({ category: Category, name: `Exposure Mode: ${label}`, text: `EXP MODE\\n${text}` }, [
-					act(ExposureActionId.SelectExposureMode, { [ExposureModeId]: id }),
-				]),
+				button(
+					{
+						category: Category,
+						name: `Exposure Mode: ${label}`,
+						text: `EXP MODE\\n${text}`,
+						feedback: { id: FeedbackId.ExposureMode, value: ExposureModeValueOfOption[id] },
+					},
+					[act(ExposureActionId.SelectExposureMode, { [ExposureModeId]: id })],
+				),
 			]),
 		),
 

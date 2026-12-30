@@ -1,5 +1,6 @@
 import { type InputValue, Regex, type SomeCompanionConfigField } from '@companion-module/base'
 import { CameraModel } from './camera/model.js'
+import { DefaultPollIntervalMs, MaxPollIntervalMs, MinPollIntervalMs } from './poller.js'
 import type { Branded } from './utils/brand.js'
 
 /**
@@ -17,6 +18,9 @@ export interface RawConfig {
 
 /** The id of the debug-logging config option. */
 const DebugLoggingOptionId = 'debugLogging'
+
+/** The id of the feedback poll interval config option. */
+const PollIntervalOptionId = 'pollInterval'
 
 /** The id of the camera model config option. */
 const ModelOptionId = 'model'
@@ -71,6 +75,17 @@ export function getConfigFields(): SomeCompanionConfigField[] {
 				'Automatic detection asks the camera for its auto-tracking mode when connecting: the Vue (1080p) rejects that question, the Vue 4K answers it.',
 		},
 		{
+			type: 'number',
+			id: PollIntervalOptionId,
+			label: 'Feedback poll interval (ms)',
+			width: 6,
+			min: MinPollIntervalMs,
+			max: MaxPollIntervalMs,
+			default: DefaultPollIntervalMs,
+			tooltip:
+				'How often the camera is asked for the values shown by feedbacks.  Only values used by a feedback are polled; without feedbacks, nothing is polled.',
+		},
+		{
 			type: 'checkbox',
 			id: DebugLoggingOptionId,
 			label: 'Log extra info during connection operations, for debugging purposes',
@@ -91,6 +106,9 @@ export type VueConfig = {
 	/** Which camera model to support, or whether to detect it. */
 	[ModelOptionId]: ModelSetting
 
+	/** Milliseconds between two polls of a value used by feedbacks. */
+	[PollIntervalOptionId]: number
+
 	/**
 	 * Whether to perform debug logging of extensive details concerning the
 	 * connection: messages sent and received, internal command/inquiry/reply
@@ -109,6 +127,7 @@ export function noCameraConfig(): VueConfig {
 		host: '',
 		port: DefaultPort,
 		model: AutoDetectModel,
+		pollInterval: DefaultPollIntervalMs,
 		debugLogging: false,
 	}
 }
@@ -121,6 +140,7 @@ export function validateConfig(config: RawConfig): asserts config is VueConfig {
 	config.host = toHost(config.host)
 	config.port = toPort(config.port)
 	config[ModelOptionId] = toModel(config[ModelOptionId])
+	config[PollIntervalOptionId] = toPollInterval(config[PollIntervalOptionId])
 	config[DebugLoggingOptionId] = toDebugLogging(config[DebugLoggingOptionId])
 }
 
@@ -170,6 +190,14 @@ function toModel(model: RawConfig['model']): ModelSetting {
 	}
 }
 
+function toPollInterval(interval: RawConfig['pollInterval']): number {
+	const ms = Number(interval)
+	if (interval === undefined || interval === '' || !Number.isFinite(ms)) {
+		return DefaultPollIntervalMs
+	}
+	return Math.min(MaxPollIntervalMs, Math.max(MinPollIntervalMs, Math.round(ms)))
+}
+
 const toDebugLogging = Boolean
 
 /**
@@ -183,8 +211,9 @@ export function canUpdateConfigWithoutRestarting(oldConfig: VueConfig, newConfig
 		return false
 	}
 
-	// Debug logging can be turned on or off at runtime without restarting, and
-	// a change of camera model only changes the offered actions and presets.
+	// Debug logging can be turned on or off at runtime without restarting, a
+	// change of camera model only changes the offered actions, feedbacks and
+	// presets, and the poll interval applies from the next poll.
 
 	// Otherwise we can update config without restarting.
 	return true

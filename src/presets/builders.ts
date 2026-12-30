@@ -2,9 +2,12 @@ import type {
 	CompanionButtonPresetDefinition,
 	CompanionOptionValues,
 	CompanionPresetAction,
+	CompanionPresetFeedback,
 } from '@companion-module/base'
 import type { VueActionId } from '../actions/actionid.js'
-import { Black, White } from '../utils/colors.js'
+import { ValueOptionId } from '../actions/generic.js'
+import type { FeedbackId } from '../feedbacks/feedbacks.js'
+import { Black, ModeActiveColor, White } from '../utils/colors.js'
 
 /** One action of a preset button. */
 export function act(actionId: VueActionId, options: CompanionOptionValues = {}): CompanionPresetAction {
@@ -19,6 +22,21 @@ type ButtonSpec = {
 	text: string
 	bgcolor?: number
 	size?: '7' | '14' | '18' | '24' | '30' | '44' | 'auto'
+	/** A mode feedback that highlights the button. */
+	feedback?: ModeFeedback
+}
+
+/** A mode feedback: highlight while the camera reports `value` (or, inverted, any other value). */
+type ModeFeedback = { id: FeedbackId; value: number; isInverted?: boolean }
+
+/** The preset feedback for a mode feedback spec. */
+function modeFeedback({ id, value, isInverted }: ModeFeedback): CompanionPresetFeedback {
+	return {
+		feedbackId: id,
+		options: { [ValueOptionId]: value },
+		style: { bgcolor: ModeActiveColor, color: White },
+		...(isInverted === true ? { isInverted } : {}),
+	}
 }
 
 /** A button that runs `down` on press and, optionally, `up` on release. */
@@ -46,6 +64,6 @@ export function steppedButton(
 			bgcolor: spec.bgcolor ?? Black,
 		},
 		steps: steps.map(({ down, up }) => ({ down, up: up ?? [] })),
-		feedbacks: [],
+		feedbacks: spec.feedback === undefined ? [] : [modeFeedback(spec.feedback)],
 	}
 }

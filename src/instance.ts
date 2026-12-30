@@ -3,6 +3,8 @@ import { getActions } from './actions/actions.js'
 import { CameraModel, cameraModelName } from './camera/model.js'
 import { TrackingModeInquiry } from './camera/vue4k.js'
 import { modelFromTrackingModeReply } from './detect-model.js'
+import { FeedbackId, FeedbackInquiries, getFeedbacks } from './feedbacks/feedbacks.js'
+import { InquiryPoller } from './poller.js'
 import {
 	AutoDetectModel,
 	canUpdateConfigWithoutRestarting,
@@ -34,6 +36,16 @@ export class VueInstance extends InstanceBase<RawConfig> {
 	/** A port to use to communicate with the represented camera. */
 	#visca = new VISCAPort(this)
 
+	/** Polls the camera for the values that feedbacks in use show. */
+	#poller = new InquiryPoller<FeedbackId>(this.#visca, FeedbackInquiries, {
+		valueChanged: (key: string) => {
+			this.checkFeedbacks(key)
+		},
+		log: (level, message) => {
+			this.log(level, message)
+		},
+	})
+
 	/** The model found by automatic detection, or unknown. */
 	#detectedModel: CameraModel = CameraModel.Unknown
 
@@ -50,8 +62,8 @@ export class VueInstance extends InstanceBase<RawConfig> {
 	}
 
 	/**
-	 * Offer the actions, presets and variable values of the current camera
-	 * model, if they aren't offered already.
+	 * Offer the actions, feedbacks, presets and variable values of the current
+	 * camera model, if they aren't offered already.
 	 */
 	#updateModelDefinitions(): void {
 		const model = this.cameraModel
@@ -61,6 +73,14 @@ export class VueInstance extends InstanceBase<RawConfig> {
 
 		this.#definedModel = model
 		this.setActionDefinitions(getActions(this, model))
+
+		// Feedbacks the new model lacks never get unsubscribed: drop every
+		// subscription, then subscribe the placed feedbacks that remain.
+		this.#poller.unsubscribeAll()
+		this.setFeedbackDefinitions(getFeedbacks(this.#poller, model))
+		this.subscribeFeedbacks()
+		this.checkFeedbacks(...Object.values(FeedbackId))
+
 		this.setPresetDefinitions(getPresets(model))
 		this.setVariableValues({ [CameraModelVariableId]: cameraModelName(model) })
 	}
@@ -123,6 +143,7 @@ export class VueInstance extends InstanceBase<RawConfig> {
 		// `sendCommand` implicitly waits for the connection to be fully
 		// established, so it's unnecessary to resolve `this.#visca.connect()`
 		// here.
+		this.#poller.noteUserActivity()
 		this.#visca.sendCommand(command, ...paramValues).then(
 			(result: void | Error) => {
 				if (typeof result === 'undefined') {
@@ -157,6 +178,7 @@ export class VueInstance extends InstanceBase<RawConfig> {
 		// `sendInquiry` implicitly waits for the connection to be fully
 		// established, so it's unnecessary to resolve `this.#visca.connect()`
 		// here.
+		this.#poller.noteUserActivity()
 		return this.#visca.sendInquiry(inquiry).then(
 			(result: Answer<Parameters> | Error) => {
 				if (result instanceof Error) {
@@ -212,6 +234,7 @@ export class VueInstance extends InstanceBase<RawConfig> {
 
 	override async destroy(): Promise<void> {
 		this.log('info', `destroying module: ${this.id}`)
+		this.#poller.unsubscribeAll()
 		this.#visca.close('Instance is being destroyed', InstanceStatus.Disconnected)
 	}
 
@@ -234,9 +257,13 @@ export class VueInstance extends InstanceBase<RawConfig> {
 		const restart = !canUpdateConfigWithoutRestarting(oldConfig, config)
 		const detect = config.model === AutoDetectModel && isValidHost(config.host)
 
-		// A new connection may reach another camera: forget the detected model.
+		this.#poller.setInterval(config.pollInterval)
+
+		// A new connection may reach another camera: forget the detected model
+		// and the polled values.
 		if (restart) {
 			this.#detectedModel = CameraModel.Unknown
+			this.#poller.reset()
 		}
 		this.#updateModelDefinitions()
 

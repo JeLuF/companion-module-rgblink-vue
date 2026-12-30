@@ -3,6 +3,7 @@ import { ValueOptionId } from '../actions/generic.js'
 import { whiteBalanceModeChoices } from '../actions/model-choices.js'
 import { WhiteBalanceActionId } from '../actions/white-balance.js'
 import { CameraModel } from '../camera/model.js'
+import { FeedbackId } from '../feedbacks/feedbacks.js'
 import { act, button } from './builders.js'
 
 const Category = 'White balance'
@@ -74,6 +75,7 @@ export function whiteBalancePresets(model: CameraModel): CompanionPresetDefiniti
 							category: Category,
 							name: `White Balance Mode: ${label}${only4K ? ' (Vue 4K)' : ''}`,
 							text: `WB MODE\\n${label.toUpperCase()}`,
+							feedback: { id: FeedbackId.WhiteBalanceMode, value },
 						},
 						[act(WhiteBalanceActionId.SelectWhiteBalance, { [ValueOptionId]: value })],
 					),
